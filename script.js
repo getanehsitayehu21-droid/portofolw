@@ -175,12 +175,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function revokeAllObjectUrls() {
-    Object.keys(activeObjectUrls).forEach((type) => {
     Object.keys(activeObjectUrls).forEach(type => {
       URL.revokeObjectURL(activeObjectUrls[type]);
       delete activeObjectUrls[type];
     });
-    Object.keys(activeObjectUrls).forEach((type) => delete activeObjectUrls[type]);
   }
 
   async function updateDocumentLinks() {
