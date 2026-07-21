@@ -123,11 +123,14 @@ document.addEventListener('DOMContentLoaded', () => {
         const db = await openDatabase();
         const transaction = db.transaction(storeName, 'readwrite');
         const store = transaction.objectStore(storeName);
+
+        // Read file into ArrayBuffer before storing — more reliable across browsers
+        const arrayBuffer = await file.arrayBuffer();
         const record = {
           type,
           fileName: file.name,
           mimeType: file.type || 'application/pdf',
-          blob: file,
+          arrayBuffer,
         };
 
         const request = store.put(record);
@@ -184,7 +187,20 @@ document.addEventListener('DOMContentLoaded', () => {
       const viewLink = document.getElementById(config.viewId);
       const downloadLink = document.getElementById(config.downloadId);
       const heroButton = config.heroId ? document.getElementById(config.heroId) : null;
-      const objectUrl = documentData ? createObjectUrl(documentData.blob, type) : null;
+
+      let objectUrl = null;
+      if (documentData && documentData.arrayBuffer) {
+        try {
+          // Rebuild a Blob from stored ArrayBuffer so viewer receives correct bytes
+          const uint8 = new Uint8Array(documentData.arrayBuffer);
+          const blob = new Blob([uint8], { type: documentData.mimeType || 'application/pdf' });
+          objectUrl = createObjectUrl(blob, type);
+          console.debug(`Loaded ${type}: ${documentData.fileName || 'unnamed'} (${uint8.byteLength} bytes)`);
+        } catch (err) {
+          console.error('Failed to rebuild blob from stored arrayBuffer for', type, err);
+          objectUrl = null;
+        }
+      }
 
       if (viewLink) {
         viewLink.href = objectUrl || config.fallbackHref;
