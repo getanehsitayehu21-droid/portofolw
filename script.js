@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const uploadButton = document.getElementById('upload-documents');
   const uploadInput = document.getElementById('document-upload-input');
+  const documentTypeSelect = document.getElementById('document-type-select');
   const uploadStatus = document.getElementById('upload-status');
 
   if (uploadButton && uploadInput) {
@@ -47,15 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const docTypeName = window.prompt('Enter document type: resume, certificate, support');
-      const normalisedType = normaliseDocumentType(docTypeName);
-
-      if (!normalisedType) {
-        window.alert('Please enter one of: resume, certificate, support');
-        return;
-      }
-
-      uploadInput.dataset.docType = normalisedType;
+      const selectedType = documentTypeSelect ? documentTypeSelect.value : 'support';
+      uploadInput.dataset.docType = selectedType;
       uploadInput.click();
     });
 
@@ -87,25 +81,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   updateDocumentLinks();
-
-  function normaliseDocumentType(value) {
-    if (!value) {
-      return null;
-    }
-
-    const cleanValue = value.trim().toLowerCase();
-    if (cleanValue === 'resume' || cleanValue === 'cv') {
-      return 'resume';
-    }
-    if (cleanValue === 'certificate' || cleanValue === 'cert') {
-      return 'certificate';
-    }
-    if (cleanValue === 'support' || cleanValue === 'supporting' || cleanValue === 'document' || cleanValue === 'documents') {
-      return 'support';
-    }
-
-    return null;
-  }
 
   function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -143,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (viewLink) {
         viewLink.href = documentData ? documentData.dataUrl : config.fallbackHref;
-        viewLink.download = documentData ? documentData.fileName : '';
+        viewLink.removeAttribute('download');
       }
 
       if (downloadLink) {
