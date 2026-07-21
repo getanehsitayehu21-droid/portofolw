@@ -45,21 +45,27 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      if (enteredPassword !== password) {
+      if (String(enteredPassword).trim() !== password) {
         window.alert('Incorrect password. Please enter 1507.');
         return;
+      }
+
+      if (uploadStatus) {
+        uploadStatus.textContent = 'Password accepted. Please choose a PDF file.';
       }
 
       const selectedType = documentTypeSelect ? documentTypeSelect.value : 'support';
       uploadInput.dataset.docType = selectedType;
       uploadInput.value = '';
 
-      try {
-        uploadInput.click();
-      } catch (error) {
-        console.warn('Programmatic file picker failed:', error);
-        window.alert('The file picker could not be opened automatically. Please choose a file manually from the browser.');
-      }
+      setTimeout(() => {
+        try {
+          uploadInput.click();
+        } catch (error) {
+          console.warn('Programmatic file picker failed:', error);
+          window.alert('The file picker could not be opened automatically. Please choose a file manually from the browser.');
+        }
+      }, 100);
     });
 
     uploadInput.addEventListener('change', async () => {
