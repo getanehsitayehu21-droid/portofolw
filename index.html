@@ -46,13 +46,19 @@
           <p class="eyebrow">Documents</p>
           <h2>View and download your CV, certificate, and supporting PDF files</h2>
         </div>
+        <div class="document-toolbar">
+          <button id="upload-documents" class="button primary docs-btn" type="button">Upload</button>
+          <span class="upload-hint">Password: 1507</span>
+        </div>
+        <input id="document-upload-input" type="file" accept=".pdf,application/pdf" hidden />
+        <p id="upload-status" class="upload-status">Use the Upload button to add a new PDF file.</p>
         <div class="document-grid">
           <article class="document-card">
             <h3>CV / Resume</h3>
             <p>Open or download your professional CV in PDF format.</p>
             <div class="document-actions">
-              <a class="button primary docs-btn" href="assets/resume.pdf" target="_blank" rel="noopener noreferrer">View PDF</a>
-              <a class="button secondary docs-btn" href="assets/resume.pdf" download="Getaneh_Sintayehu_Fikiru_CV.pdf">Download</a>
+              <a id="resume-view" class="button primary docs-btn" href="assets/resume.pdf" target="_blank" rel="noopener noreferrer">View PDF</a>
+              <a id="resume-download" class="button secondary docs-btn" href="assets/resume.pdf" download="Getaneh_Sintayehu_Fikiru_CV.pdf">Download</a>
             </div>
           </article>
 
@@ -60,17 +66,21 @@
             <h3>Certificate</h3>
             <p>Open or download your certificate document in PDF format.</p>
             <div class="document-actions">
-              <a class="button primary docs-btn" href="assets/certificate.pdf" target="_blank" rel="noopener noreferrer">View PDF</a>
-              <a class="button secondary docs-btn" href="assets/certificate.pdf" download="Getaneh_Sintayehu_Fikiru_Certificate.pdf">Download</a>
+              <a id="certificate-view" class="button primary docs-btn" href="assets/certificate.pdf" target="_blank" rel="noopener noreferrer">View PDF</a>
+              <a id="certificate-download" class="button secondary docs-btn" href="assets/certificate.pdf" download="Getaneh_Sintayehu_Fikiru_Certificate.pdf">Download</a>
             </div>
           </article>
 
           <article class="document-card">
-            <h3>Supporting Document</h3>
-            <p>Open or download your supporting document in PDF format.</p>
+            <h3>Supporting Documents</h3>
+            <ul>
+              <li>Transcript (8–12 document set)</li>
+              <li>Recommendation Letter</li>
+              <li>Other Support Documents</li>
+            </ul>
             <div class="document-actions">
-              <a class="button primary docs-btn" href="assets/document.pdf" target="_blank" rel="noopener noreferrer">View PDF</a>
-              <a class="button secondary docs-btn" href="assets/document.pdf" download="Getaneh_Sintayehu_Fikiru_Document.pdf">Download</a>
+              <a id="support-view" class="button primary docs-btn" href="assets/document.pdf" target="_blank" rel="noopener noreferrer">View PDF</a>
+              <a id="support-download" class="button secondary docs-btn" href="assets/document.pdf" download="Getaneh_Sintayehu_Fikiru_Supporting_Documents.pdf">Download</a>
             </div>
           </article>
         </div>

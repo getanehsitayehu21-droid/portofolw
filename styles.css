@@ -179,6 +179,24 @@ img {
   box-shadow: 0 10px 30px rgba(15, 76, 129, 0.08);
 }
 
+.document-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.upload-hint {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.upload-status {
+  margin: 0 0 1rem;
+  color: var(--muted);
+}
+
 .document-actions {
   display: flex;
   flex-wrap: wrap;
