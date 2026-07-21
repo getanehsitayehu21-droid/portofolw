@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (uploadStatus) {
-        uploadStatus.textContent = 'Password accepted. Please choose a PDF file.';
+        uploadStatus.textContent = 'Password accepted. Please choose a file.';
       }
 
       const selectedType = documentTypeSelect ? documentTypeSelect.value : 'support';
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
       uploadInput.value = '';
 
       if (uploadStatus) {
-        uploadStatus.textContent = 'Password accepted. Please choose a PDF file from the chooser below.';
+        uploadStatus.textContent = 'Password accepted. Please choose a file from the chooser below.';
       }
     });
 
@@ -71,8 +71,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      if (!isPdfFile(file)) {
-        window.alert('Please choose a PDF file.');
+      if (!isAllowedFile(file)) {
+        window.alert('File is too large or invalid. Please choose a file under 50MB.');
         return;
       }
 
@@ -95,10 +95,12 @@ document.addEventListener('DOMContentLoaded', () => {
     console.error('Unable to load uploaded documents:', error);
   });
 
-  function isPdfFile(file) {
-    const name = file.name ? file.name.toLowerCase() : '';
-    const type = file.type ? file.type.toLowerCase() : '';
-    return name.endsWith('.pdf') || type.includes('pdf');
+  // accept many file types (images, pdf, docx, txt, etc.), but limit size to 50MB
+  function isAllowedFile(file) {
+    if (!file) return false;
+    const maxBytes = 50 * 1024 * 1024; // 50 MB
+    if (file.size && file.size > maxBytes) return false;
+    return true;
   }
 
   function openDatabase() {
@@ -174,7 +176,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function revokeAllObjectUrls() {
     Object.keys(activeObjectUrls).forEach((type) => {
+    Object.keys(activeObjectUrls).forEach(type => {
       URL.revokeObjectURL(activeObjectUrls[type]);
+      delete activeObjectUrls[type];
     });
     Object.keys(activeObjectUrls).forEach((type) => delete activeObjectUrls[type]);
   }
