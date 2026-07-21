@@ -4,8 +4,10 @@ document.addEventListener('DOMContentLoaded', () => {
     year.textContent = new Date().getFullYear();
   }
 
-  const storageKey = 'portfolioDocuments';
   const password = '1507';
+  const dbName = 'portfolioDocumentsDB';
+  const storeName = 'documents';
+  const activeObjectUrls = {};
   const documentTypes = {
     resume: {
       label: 'CV / Resume',
@@ -50,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const selectedType = documentTypeSelect ? documentTypeSelect.value : 'support';
       uploadInput.dataset.docType = selectedType;
+      uploadInput.value = '';
       uploadInput.click();
     });
 
@@ -61,14 +64,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      if (!isPdfFile(file)) {
+        window.alert('Please choose a PDF file.');
+        return;
+      }
+
       try {
-        const dataUrl = await readFileAsDataUrl(file);
-        saveDocument(type, {
-          fileName: file.name,
-          dataUrl,
-          mimeType: file.type || 'application/pdf',
-        });
-        updateDocumentLinks();
+        await saveDocument(type, file);
+        await updateDocumentLinks();
         if (uploadStatus) {
           uploadStatus.textContent = `${file.name} uploaded for ${documentTypes[type].label}.`;
         }
@@ -80,54 +83,114 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  updateDocumentLinks();
+  window.addEventListener('beforeunload', revokeAllObjectUrls);
+  updateDocumentLinks().catch((error) => {
+    console.error('Unable to load uploaded documents:', error);
+  });
 
-  function readFileAsDataUrl(file) {
+  function isPdfFile(file) {
+    const name = file.name ? file.name.toLowerCase() : '';
+    const type = file.type ? file.type.toLowerCase() : '';
+    return name.endsWith('.pdf') || type.includes('pdf');
+  }
+
+  function openDatabase() {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error('Unable to read file'));
-      reader.readAsDataURL(file);
+      const request = indexedDB.open(dbName, 1);
+
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(storeName)) {
+          db.createObjectStore(storeName, { keyPath: 'type' });
+        }
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
   }
 
-  function saveDocument(type, documentData) {
-    const savedDocuments = loadSavedDocuments();
-    savedDocuments[type] = documentData;
-    localStorage.setItem(storageKey, JSON.stringify(savedDocuments));
+  function saveDocument(type, file) {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const db = await openDatabase();
+        const transaction = db.transaction(storeName, 'readwrite');
+        const store = transaction.objectStore(storeName);
+        const record = {
+          type,
+          fileName: file.name,
+          mimeType: file.type || 'application/pdf',
+          blob: file,
+        };
+
+        const request = store.put(record);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      } catch (error) {
+        reject(error);
+      }
+    });
   }
 
-  function loadSavedDocuments() {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : {};
-    } catch (error) {
-      console.error('Unable to load uploaded documents:', error);
-      return {};
+  function loadDocuments() {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const db = await openDatabase();
+        const transaction = db.transaction(storeName, 'readonly');
+        const store = transaction.objectStore(storeName);
+        const request = store.getAll();
+
+        request.onsuccess = () => resolve(request.result || []);
+        request.onerror = () => reject(request.error);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+  function createObjectUrl(blob, type) {
+    revokeObjectUrl(type);
+    const objectUrl = URL.createObjectURL(blob);
+    activeObjectUrls[type] = objectUrl;
+    return objectUrl;
+  }
+
+  function revokeObjectUrl(type) {
+    if (activeObjectUrls[type]) {
+      URL.revokeObjectURL(activeObjectUrls[type]);
+      delete activeObjectUrls[type];
     }
   }
 
-  function updateDocumentLinks() {
-    const savedDocuments = loadSavedDocuments();
+  function revokeAllObjectUrls() {
+    Object.keys(activeObjectUrls).forEach((type) => {
+      URL.revokeObjectURL(activeObjectUrls[type]);
+    });
+    Object.keys(activeObjectUrls).forEach((type) => delete activeObjectUrls[type]);
+  }
+
+  async function updateDocumentLinks() {
+    const documents = await loadDocuments();
 
     Object.entries(documentTypes).forEach(([type, config]) => {
-      const documentData = savedDocuments[type];
+      const documentData = documents.find((item) => item.type === type);
       const viewLink = document.getElementById(config.viewId);
       const downloadLink = document.getElementById(config.downloadId);
       const heroButton = config.heroId ? document.getElementById(config.heroId) : null;
+      const objectUrl = documentData ? createObjectUrl(documentData.blob, type) : null;
 
       if (viewLink) {
-        viewLink.href = documentData ? documentData.dataUrl : config.fallbackHref;
+        viewLink.href = objectUrl || config.fallbackHref;
         viewLink.removeAttribute('download');
       }
 
       if (downloadLink) {
-        downloadLink.href = documentData ? documentData.dataUrl : config.fallbackHref;
+        downloadLink.href = objectUrl || config.fallbackHref;
         downloadLink.download = documentData ? documentData.fileName : config.fallbackDownload;
       }
 
       if (heroButton) {
-        heroButton.href = documentData ? documentData.dataUrl : config.fallbackHref;
+        heroButton.href = objectUrl || config.fallbackHref;
         heroButton.download = documentData ? documentData.fileName : config.fallbackDownload;
       }
     });
