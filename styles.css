@@ -162,19 +162,38 @@ img {
 }
 
 .card-grid,
-.project-grid {
+.project-grid,
+.document-grid {
   display: grid;
   gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
 .card,
-.project-card {
+.project-card,
+.document-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 18px;
   padding: 1.2rem;
   box-shadow: 0 10px 30px rgba(15, 76, 129, 0.08);
+}
+
+.document-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.docs-btn {
+  font-size: 0.95rem;
+}
+
+.document-card .button.secondary {
+  background: transparent;
+  border: 1px solid var(--primary);
+  color: var(--primary);
 }
 
 .card h3,
