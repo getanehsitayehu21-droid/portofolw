@@ -4,10 +4,24 @@ document.addEventListener('DOMContentLoaded', () => {
     year.textContent = new Date().getFullYear();
   }
 
+  // --- START: Firebase Configuration ---
+  // Replace with your actual Firebase config from the Firebase console
+  const firebaseConfig = {
+    apiKey: "AIzaSyD4BnbPP8GlO7pDBFEgZQyPfDOXOdriE8c",
+    authDomain: "portifolow-7c305.firebaseapp.com",
+    projectId: "portifolow-7c305",
+    storageBucket: "portifolow-7c305.appspot.com",
+    messagingSenderId: "82490109184",
+    appId: "1:82490109184:web:3383f45caff55fe3ec17e5",
+    measurementId: "G-HDTDWHQM0L"
+  };
+
+  // Initialize Firebase
+  firebase.initializeApp(firebaseConfig);
+  const storage = firebase.storage();
+  // --- END: Firebase Configuration ---
+
   const password = '1507';
-  const dbName = 'portfolioDocumentsDB';
-  const storeName = 'documents';
-  const activeObjectUrls = {};
   const documentTypes = {
     resume: {
       label: 'CV / Resume',
@@ -50,16 +64,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      if (uploadStatus) {
-        uploadStatus.textContent = 'Password accepted. Please choose a file.';
-      }
-
       const selectedType = documentTypeSelect ? documentTypeSelect.value : 'support';
       uploadInput.dataset.docType = selectedType;
       uploadInput.value = '';
+      uploadInput.style.display = 'block'; // Show the file input
 
       if (uploadStatus) {
-        uploadStatus.textContent = 'Password accepted. Please choose a file from the chooser below.';
+        uploadStatus.textContent = 'Password accepted. Please choose a file to upload.';
       }
     });
 
@@ -77,22 +88,22 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       try {
-        await saveDocument(type, file);
-        await updateDocumentLinks();
+        await uploadDocumentToFirebase(type, file);
+        // After upload, we can optionally refresh links, but they will be public URLs now.
+        await updateDocumentLinks(); // Refresh links to show the new file
         if (uploadStatus) {
           uploadStatus.textContent = `${file.name} uploaded for ${documentTypes[type].label}.`;
         }
         window.alert('File uploaded successfully.');
       } catch (error) {
         console.error('File upload failed:', error);
-        window.alert('The file could not be uploaded. Please try again.');
+        window.alert(`The file could not be uploaded. Error: ${error.message}`);
       }
     });
   }
 
-  window.addEventListener('beforeunload', revokeAllObjectUrls);
   updateDocumentLinks().catch((error) => {
-    console.error('Unable to load uploaded documents:', error);
+    console.error('Unable to load document links from Firebase:', error);
   });
 
   // accept many file types (images, pdf, docx, txt, etc.), but limit size to 50MB
@@ -103,121 +114,52 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   }
 
-  function openDatabase() {
+  // --- Firebase Functions ---
+
+  async function uploadDocumentToFirebase(type, file) {
+    // The path where the file will be stored in Firebase Storage
+    const filePath = `documents/${type}/${file.name}`;
+    const fileRef = storage.ref(filePath);
+
+    // Upload the file
+    const uploadTask = fileRef.put(file);
+
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(dbName, 1);
-
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(storeName)) {
-          db.createObjectStore(storeName, { keyPath: 'type' });
-        }
-      };
-
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  }
-
-  function saveDocument(type, file) {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const db = await openDatabase();
-        const transaction = db.transaction(storeName, 'readwrite');
-        const store = transaction.objectStore(storeName);
-
-        // Read file into ArrayBuffer before storing — more reliable across browsers
-        const arrayBuffer = await file.arrayBuffer();
-        const record = {
-          type,
-          fileName: file.name,
-          mimeType: file.type || 'application/pdf',
-          arrayBuffer,
-        };
-
-        const request = store.put(record);
-        request.onsuccess = () => resolve();
-        request.onerror = () => reject(request.error);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  function loadDocuments() {
-    return new Promise(async (resolve, reject) => {
-      try {
-        const db = await openDatabase();
-        const transaction = db.transaction(storeName, 'readonly');
-        const store = transaction.objectStore(storeName);
-        const request = store.getAll();
-
-        request.onsuccess = () => resolve(request.result || []);
-        request.onerror = () => reject(request.error);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  function createObjectUrl(blob, type) {
-    revokeObjectUrl(type);
-    const objectUrl = URL.createObjectURL(blob);
-    activeObjectUrls[type] = objectUrl;
-    return objectUrl;
-  }
-
-  function revokeObjectUrl(type) {
-    if (activeObjectUrls[type]) {
-      URL.revokeObjectURL(activeObjectUrls[type]);
-      delete activeObjectUrls[type];
-    }
-  }
-
-  function revokeAllObjectUrls() {
-    Object.keys(activeObjectUrls).forEach(type => {
-      URL.revokeObjectURL(activeObjectUrls[type]);
-      delete activeObjectUrls[type];
+      uploadTask.on('state_changed',
+        (snapshot) => {
+          // You can use this to show upload progress
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          console.log('Upload is ' + progress + '% done');
+        },
+        (error) => reject(error), // Handle unsuccessful uploads
+        () => resolve(uploadTask.snapshot.ref) // Handle successful uploads on complete
+      );
     });
   }
 
   async function updateDocumentLinks() {
-    const documents = await loadDocuments();
-
-    Object.entries(documentTypes).forEach(([type, config]) => {
-      const documentData = documents.find((item) => item.type === type);
+    for (const [type, config] of Object.entries(documentTypes)) {
       const viewLink = document.getElementById(config.viewId);
       const downloadLink = document.getElementById(config.downloadId);
       const heroButton = config.heroId ? document.getElementById(config.heroId) : null;
 
-      let objectUrl = null;
-      if (documentData && documentData.arrayBuffer) {
-        try {
-          // Rebuild a Blob from stored ArrayBuffer so viewer receives correct bytes
-          const uint8 = new Uint8Array(documentData.arrayBuffer);
-          const blob = new Blob([uint8], { type: documentData.mimeType || 'application/pdf' });
-          objectUrl = createObjectUrl(blob, type);
-          console.debug(`Loaded ${type}: ${documentData.fileName || 'unnamed'} (${uint8.byteLength} bytes)`);
-        } catch (err) {
-          console.error('Failed to rebuild blob from stored arrayBuffer for', type, err);
-          objectUrl = null;
-        }
-      }
+      // Try to get the download URL for the default file name
+      const fileRef = storage.ref(`documents/${type}/${config.fallbackDownload}`);
+      const url = await fileRef.getDownloadURL().catch(() => null); // Returns null if file doesn't exist
 
       if (viewLink) {
-        viewLink.href = objectUrl || config.fallbackHref;
+        viewLink.href = url || config.fallbackHref;
         viewLink.removeAttribute('download');
       }
 
       if (downloadLink) {
-        downloadLink.href = objectUrl || config.fallbackHref;
-        downloadLink.download = documentData ? documentData.fileName : config.fallbackDownload;
+        downloadLink.href = url || config.fallbackHref;
+        // The download attribute is no longer needed if the URL is from Firebase
       }
 
       if (heroButton) {
-        heroButton.href = objectUrl || config.fallbackHref;
-        heroButton.download = documentData ? documentData.fileName : config.fallbackDownload;
+        heroButton.href = url || config.fallbackHref;
       }
-    });
+    }
   }
 });
