@@ -58,14 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
       uploadInput.dataset.docType = selectedType;
       uploadInput.value = '';
 
-      setTimeout(() => {
-        try {
-          uploadInput.click();
-        } catch (error) {
-          console.warn('Programmatic file picker failed:', error);
-          window.alert('The file picker could not be opened automatically. Please choose a file manually from the browser.');
-        }
-      }, 100);
+      if (uploadStatus) {
+        uploadStatus.textContent = 'Password accepted. Please choose a PDF file from the chooser below.';
+      }
     });
 
     uploadInput.addEventListener('change', async () => {
