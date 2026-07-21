@@ -53,7 +53,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const selectedType = documentTypeSelect ? documentTypeSelect.value : 'support';
       uploadInput.dataset.docType = selectedType;
       uploadInput.value = '';
-      uploadInput.click();
+
+      try {
+        uploadInput.click();
+      } catch (error) {
+        console.warn('Programmatic file picker failed:', error);
+        window.alert('The file picker could not be opened automatically. Please choose a file manually from the browser.');
+      }
     });
 
     uploadInput.addEventListener('change', async () => {
