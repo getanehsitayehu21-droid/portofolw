@@ -7,13 +7,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- START: Firebase Configuration ---
   // Replace with your actual Firebase config from the Firebase console
   const firebaseConfig = {
-    apiKey: "AIzaSyD4BnbPP8GlO7pDBFEgZQyPfDOXOdriE8c",
-    authDomain: "portifolow-7c305.firebaseapp.com",
-    projectId: "portifolow-7c305",
-    storageBucket: "portifolow-7c305.appspot.com",
-    messagingSenderId: "82490109184",
-    appId: "1:82490109184:web:3383f45caff55fe3ec17e5",
-    measurementId: "G-HDTDWHQM0L"
+    apiKey: "AIzaSyC_9oPZn_KAbqYSDYhuNnFBLPG1l2-dmyw",
+    authDomain: "getaneh-portifolow-2dda1.firebaseapp.com",
+    projectId: "getaneh-portifolow-2dda1",
+    storageBucket: "getaneh-portifolow-2dda1.appspot.com",
+    messagingSenderId: "951930880802",
+    appId: "1:951930880802:web:bf6583a3e24101a9745b7b",
+    measurementId: "G-FNH0KTY2J8"
   };
 
   // Initialize Firebase
